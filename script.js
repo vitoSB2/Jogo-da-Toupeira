@@ -2,27 +2,39 @@ const canvas = document.getElementById('Canvas');
 /** @type {CanvasRenderingContext2D} */
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
+let estadosToupeiras = [0, 0, 0, 0];
 
-async function pintarFundo() {
-        const fundo = new Image();
-        fundo.src = "assets/fundo.png";
-        await fundo.decode();
+function carregarImagem(src) {
+        return new Promise((resolve, reject) => {
+                const imagem = new Image();
+                imagem.onload = () => resolve(imagem);
+                imagem.onerror = () => reject(new Error("Falha ao carregar " + src));
+                imagem.src = src;
+        });
+}
 
-        const sprites = new Image();
-        sprites.src = "assets/spritesheet.png";
-        await sprites.decode();
+const fundo = await carregarImagem("assets/fundo.png");
+const sprites = await carregarImagem("assets/spritesheet.png");
+const keys = await carregarImagem("assets/keys.png");
 
+function pintarFundo() {
         ctx.drawImage(fundo, 0, 0, fundo.width, fundo.height, 
         0, 0, canvas.width, canvas.height);
 
-        ctx.drawImage(sprites, 0, 0, 40, 60, 
-        120, 20, 240, 360);
-        ctx.drawImage(sprites, 0, 0, 40, 60, 
-        360, 140, 240, 360);
-        ctx.drawImage(sprites, 0, 0, 40, 60, 
-        600, 20, 240, 360);
-        ctx.drawImage(sprites, 0, 0, 40, 60, 
-        840, 140, 240, 360);
+        for(let i=0; i<4; i++)
+                pintarToupeira(i);
+}
+
+function pintarToupeira(nToupeira){
+        let gapTopo = 0;
+        if(nToupeira%2 != 0)
+                gapTopo = 120;
+
+        ctx.drawImage(sprites, estadosToupeiras[nToupeira]*40, 0, 40, 60, 
+                120+(nToupeira*240), gapTopo, 240, 360);
+        
+        ctx.drawImage(keys, nToupeira*40, 0, 40, 12, 
+                150+(nToupeira*240), gapTopo+372, 160, 48);
 }
 
 pintarFundo();
