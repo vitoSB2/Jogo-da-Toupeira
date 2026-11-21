@@ -8,8 +8,14 @@ ctx.imageSmoothingEnabled = false;
 let menu = 1;
 let telaResultado = 0;
 let valorResultado = 0;
+
 let ultimoFrame = 0;
 const intervaloFrame = 40;
+
+const duracaoPartida = 60000;
+let inicioPartida = 0;
+let tempoRestante = duracaoPartida;
+
 let estadosToupeiras = [0, 0, 0, 0];
 let subindoToupeiras = [0, 0, 0, 0];
 //1-batendo na toupeira 2-batendo no buraco
@@ -30,6 +36,19 @@ const letreiro = await carregarImagem("assets/letreiro.png");
 const sprites = await carregarImagem("assets/spritesheet.png");
 const keys = await carregarImagem("assets/keys.png");
 
+//FUNÇÃO PARA PINTAR O MENU INICIAL
+function pintarMenu(){
+        ctx.fillStyle = '#00000088';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.drawImage(letreiro, (canvas.width-726)/2, 140, 726, 240);
+
+        ctx.font = '40px monocraft';
+        ctx.fillStyle = 'white';
+        const metrica = ctx.measureText('Pressione Enter para Jogar');
+        ctx.fillText('Pressione Enter para Jogar', (canvas.width-metrica.width)/2, 520);
+}
+
 //PINTANDO O FUNDO DO JOGO
 function pintarFundo() {
         ctx.drawImage(fundo, 0, 0, fundo.width, fundo.height, 
@@ -39,11 +58,34 @@ function pintarFundo() {
         for(let i=0; i<4; i++)
                 pintarToupeira(i);
 
-        //PINTANDO O MENU
+        //PINTANDO O MENU, RESULTADO OU TEMPO DA PARTIDA
         if(menu)
                 pintarMenu();
         else if(telaResultado)
                 pintarResultado();
+        else
+                pintarTempo();
+}
+
+//FUNÇÃO PARA PINTAR O CRONÔMETRO NA TELA
+function pintarTempo(){
+        const segundosTotais = Math.ceil(tempoRestante / 1000);
+        const minutos = Math.floor(segundosTotais / 60);
+        const segundos = segundosTotais % 60;
+        const textoTempo = String(minutos).padStart(2, '0') + ':' + String(segundos).padStart(2, '0');
+
+        const larguraCaixa = 190;
+        const alturaCaixa = 64;
+        const xCaixa = canvas.width - larguraCaixa - 20;
+        const yCaixa = 20;
+
+        ctx.fillStyle = '#00000088';
+        ctx.fillRect(xCaixa, yCaixa, larguraCaixa, alturaCaixa);
+
+        ctx.font = '40px monocraft';
+        ctx.fillStyle = segundosTotais <= 10 ? '#ff5555' : 'white';
+        const metrica = ctx.measureText(textoTempo);
+        ctx.fillText(textoTempo, xCaixa + (larguraCaixa - metrica.width) / 2, yCaixa + 46);
 }
 
 //PINTANDO CADA TOUPEIRA INDIVIDUALMENTE
@@ -52,11 +94,12 @@ function pintarToupeira(nToupeira){
         if(nToupeira%2 != 0)
                 gapTopo = 120;
 
+        //PINTAR A TOUPEIRA EM SI
         ctx.drawImage(sprites, estadosToupeiras[nToupeira]*40, batendoToupeiras[nToupeira]*60, 
                 40, 60, 120+(nToupeira*240), gapTopo, 240, 360);
         
         //PINTANDO AS TECLAS
-        if(!menu)
+        if(!menu && !telaResultado)
                 ctx.drawImage(keys, nToupeira*40, 0, 40, 12, 
                         150+(nToupeira*240), gapTopo+372, 160, 48);
 
@@ -74,19 +117,6 @@ function pintarToupeira(nToupeira){
                 batendoToupeiras[nToupeira]=0;
                 estadosToupeiras[nToupeira]=0;
         }
-}
-
-//FUNÇÃO PARA PINTAR O MENU INICIAL
-function pintarMenu(){
-        ctx.fillStyle = '#00000088';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.drawImage(letreiro, (canvas.width-726)/2, 140, 726, 240);
-
-        ctx.font = '40px monocraft';
-        ctx.fillStyle = 'white';
-        const metrica = ctx.measureText('Pressione Enter para Jogar');
-        ctx.fillText('Pressione Enter para Jogar', (canvas.width-metrica.width)/2, 520);
 }
 
 //FUNÇÃO PARA PINTAR O RESULTADO FINAL
@@ -131,6 +161,33 @@ function mostrarPontuação(nToupeira, gapTopo){
         ctx.fillText("+"+pontuacao, 360+(nToupeira*240), gapTopo+100);
 }
 
+//FUNÇÃO PARA INICIAR UMA NOVA PARTIDA
+function iniciarPartida(){
+        menu = 0;
+        telaResultado = 0;
+        inicioPartida = performance.now();
+        tempoRestante = duracaoPartida;
+        estadosToupeiras = [0, 0, 0, 0];
+        subindoToupeiras = [0, 0, 0, 0];
+        batendoToupeiras = [0, 0, 0, 0];
+}
+
+//FUNÇÃO PARA ATUALIZAR O TEMPO DA PARTIDA
+function atualizarTempo(){
+        if (menu || telaResultado)
+                return;
+
+        const tempoDecorrido = performance.now() - inicioPartida;
+        tempoRestante = Math.max(0, duracaoPartida - tempoDecorrido);
+
+        if (tempoRestante === 0){
+                telaResultado = 1;
+                estadosToupeiras = [0, 0, 0, 0];
+                subindoToupeiras = [0, 0, 0, 0];
+                batendoToupeiras = [0, 0, 0, 0];
+        }
+}
+
 //FUNÇÃO PARA RODAR O LOOP DO JOGO
 function renderLoop(timestamp){
         requestAnimationFrame(renderLoop);
@@ -140,33 +197,34 @@ function renderLoop(timestamp){
 
         ultimoFrame = timestamp;
 
+        atualizarTempo();
         pintarFundo();
 }
 
 //COMEÇANDO O LOOP
-renderLoop();
+requestAnimationFrame(renderLoop);
 
 //EVENT LISTENER PARA LER AS ENTRADAS DO TECLADO
 document.addEventListener("keydown", function (event) {
         if (event.code === "Enter"){
                 if (menu)
-                        menu = 0;
+                        iniciarPartida();
                 else if(telaResultado){
                         telaResultado = 0;
                         menu = 1;
                 }
         }
 
-        if (event.code === "KeyA" && !menu && batendoToupeiras[1]==0 
+        if (event.code === "KeyA" && !menu && !telaResultado && batendoToupeiras[1]==0 
                 && batendoToupeiras[2]==0 && batendoToupeiras[3]==0)
                 baterToupeira(0);
-        if (event.code === "KeyS" && !menu && batendoToupeiras[0]==0 
+        if (event.code === "KeyS" && !menu && !telaResultado && batendoToupeiras[0]==0 
                 && batendoToupeiras[2]==0 && batendoToupeiras[3]==0)
                 baterToupeira(1);
-        if (event.code === "KeyK" && !menu && batendoToupeiras[0]==0 
+        if (event.code === "KeyK" && !menu && !telaResultado && batendoToupeiras[0]==0 
                 && batendoToupeiras[1]==0 && batendoToupeiras[3]==0)
                 baterToupeira(2);
-        if (event.code === "KeyL" && !menu && batendoToupeiras[0]==0 
+        if (event.code === "KeyL" && !menu && !telaResultado && batendoToupeiras[0]==0 
                 && batendoToupeiras[1]==0 && batendoToupeiras[2]==0)
                 baterToupeira(3);
 });
