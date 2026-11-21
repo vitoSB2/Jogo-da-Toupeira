@@ -16,6 +16,10 @@ const duracaoPartida = 60000;
 let inicioPartida = 0;
 let tempoRestante = duracaoPartida;
 
+const intervaloSubidaInicial = 1500;
+const intervaloSubidaMinimo = 350;
+let proximaSubida = 0;
+
 let estadosToupeiras = [0, 0, 0, 0];
 let subindoToupeiras = [0, 0, 0, 0];
 //1-batendo na toupeira 2-batendo no buraco
@@ -167,6 +171,7 @@ function iniciarPartida(){
         telaResultado = 0;
         inicioPartida = performance.now();
         tempoRestante = duracaoPartida;
+        proximaSubida = inicioPartida + 600;
         estadosToupeiras = [0, 0, 0, 0];
         subindoToupeiras = [0, 0, 0, 0];
         batendoToupeiras = [0, 0, 0, 0];
@@ -188,6 +193,34 @@ function atualizarTempo(){
         }
 }
 
+//FUNÇÃO PARA SUBIR TOUPEIRAS ALEATORIAMENTE COM FREQUÊNCIA CRESCENTE
+function atualizarSubidas(){
+        if (menu || telaResultado)
+                return;
+
+        const agora = performance.now();
+        if (agora < proximaSubida)
+                return;
+
+        const disponiveis = [];
+        for (let i = 0; i < 4; i++) {
+                if (subindoToupeiras[i] === 0 && batendoToupeiras[i] === 0)
+                        disponiveis.push(i);
+        }
+
+        if (disponiveis.length > 0) {
+                const indiceAleatorio = Math.floor(Math.random() * disponiveis.length);
+                subirToupeira(disponiveis[indiceAleatorio]);
+        }
+
+        const tempoDecorrido = agora - inicioPartida;
+        const progresso = Math.min(1, tempoDecorrido / duracaoPartida);
+        const intervaloAtual = intervaloSubidaInicial - (intervaloSubidaInicial - intervaloSubidaMinimo) * progresso;
+        const variacao = 0.85 + Math.random() * 0.3;
+
+        proximaSubida = agora + intervaloAtual * variacao;
+}
+
 //FUNÇÃO PARA RODAR O LOOP DO JOGO
 function renderLoop(timestamp){
         requestAnimationFrame(renderLoop);
@@ -198,6 +231,7 @@ function renderLoop(timestamp){
         ultimoFrame = timestamp;
 
         atualizarTempo();
+        atualizarSubidas();
         pintarFundo();
 }
 
