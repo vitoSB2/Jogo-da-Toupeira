@@ -4,7 +4,7 @@
  */
 
 // Controle da taxa de quadros (~25 FPS -> 1000ms / 40ms)
-export const INTERVALO_FRAME_MS = 40;
+export const INTERVALO_FRAME_MS = 30;
 
 // Duração total de uma partida (1 minuto)
 export const DURACAO_PARTIDA_MS = 60000;
