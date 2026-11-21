@@ -6,38 +6,79 @@ import { desenharToupeira } from "./toupeiras.js";
 
 /**
  * Desenha a tela de menu inicial sobre o cenário do jogo.
+ * Aplica translate + scale (isolados com save/restore) para pulsar o letreiro pelo centro.
  */
 function desenharMenu(imagens) {
+    ctx.save();
+
+    // Camada escura semitransparente sobre o cenário
     ctx.fillStyle = "#00000088";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.drawImage(imagens.letreiro, (canvas.width - 726) / 2, 140, 726, 240);
+    // Letreiro com pulsação suave centrada usando translate e scale
+    const larguraLetreiro = 726;
+    const alturaLetreiro = 240;
+    const centroX = canvas.width / 2;
+    const centroY = 140 + alturaLetreiro / 2;
+    const escala = 1 + Math.sin(performance.now() / 400) * 0.035;
 
-    ctx.font = "40px monocraft";
-    ctx.fillStyle = "white";
+    ctx.save();
+    ctx.translate(centroX, centroY);
+    ctx.scale(escala, escala);
+    ctx.drawImage(
+        imagens.letreiro,
+        -larguraLetreiro / 2,
+        -alturaLetreiro / 2,
+        larguraLetreiro,
+        alturaLetreiro
+    );
+    ctx.restore();
+
+    // Instrução inicial com contorno (strokeText) e preenchimento (fillText)
     const texto = "Pressione Enter para Jogar";
-    const metrica = ctx.measureText(texto);
-    ctx.fillText(texto, (canvas.width - metrica.width) / 2, 520);
+    ctx.font = "40px Monocraft";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#000000";
+    ctx.fillStyle = "white";
+
+    ctx.strokeText(texto, canvas.width / 2, 520);
+    ctx.fillText(texto, canvas.width / 2, 520);
+
+    ctx.restore();
 }
 
 /**
  * Desenha a tela de resultados exibida ao final do tempo de partida.
  */
 function desenharResultado() {
+    ctx.save();
+
     ctx.fillStyle = "#000000aa";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.font = "50px monocraft";
-    ctx.fillStyle = "#00ff00";
-    const textoPontos = "Você terminou com " + estadoJogo.pontuacaoTotal + " Pontos";
-    let metrica = ctx.measureText(textoPontos);
-    ctx.fillText(textoPontos, (canvas.width - metrica.width) / 2, 300);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.strokeStyle = "#000000";
 
-    ctx.font = "40px monocraft";
-    ctx.fillStyle = "white";
+    // Pontuação final
+    const textoPontos = "Você terminou com " + estadoJogo.pontuacaoTotal + " Pontos";
+    ctx.font = "50px Monocraft";
+    ctx.lineWidth = 8;
+    ctx.fillStyle = "#00ff00";
+    ctx.strokeText(textoPontos, canvas.width / 2, 300);
+    ctx.fillText(textoPontos, canvas.width / 2, 300);
+
+    // Instrução para voltar ao menu
     const textoContinuar = "Pressione Enter para Continuar";
-    metrica = ctx.measureText(textoContinuar);
-    ctx.fillText(textoContinuar, (canvas.width - metrica.width) / 2, 520);
+    ctx.font = "40px Monocraft";
+    ctx.lineWidth = 6;
+    ctx.fillStyle = "white";
+    ctx.strokeText(textoContinuar, canvas.width / 2, 520);
+    ctx.fillText(textoContinuar, canvas.width / 2, 520);
+
+    ctx.restore();
 }
 
 /**

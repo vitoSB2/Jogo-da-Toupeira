@@ -24,17 +24,37 @@ const LINHA_SPRITE_POR_ESTADO = {
 
 /**
  * Desenha a pontuação flutuante ("+85", "+0", etc.) ao lado da toupeira durante a batida.
+ * Usa save/restore com translate, rotate e scale para criar o efeito de impacto e subida.
  */
 function desenharPontuacaoFlutuante(indice, gapTopo) {
-    const pontuacao = estadoJogo.toupeiras[indice].pontosUltimaBatida;
+    const toupeira = estadoJogo.toupeiras[indice];
+    const pontuacao = toupeira.pontosUltimaBatida;
     const texto = "+" + pontuacao;
 
-    ctx.font = "60px monocraft";
+    const progresso = toupeira.frame / ULTIMO_FRAME_ANIMACAO;
+    const deslocamentoY = progresso * 30;
+    const escala = 0.85 + Math.sin(progresso * Math.PI) * 0.3;
+    const angulo = pontuacao > 0 ? -0.12 : 0.08;
+
+    const xCentro = Math.min(340 + indice * 240, canvas.width - 110);
+    const yCentro = gapTopo + 100 - deslocamentoY;
+
+    ctx.save();
+    ctx.translate(xCentro, yCentro);
+    ctx.rotate(angulo);
+    ctx.scale(escala, escala);
+
+    ctx.font = "60px Monocraft";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = "#000000";
     ctx.fillStyle = pontuacao > 0 ? "#00ff00" : "white";
 
-    const metrica = ctx.measureText(texto);
-    const xTexto = Math.min(360 + indice * 240, canvas.width - metrica.width - 20);
-    ctx.fillText(texto, xTexto, gapTopo + 100);
+    ctx.strokeText(texto, 0, 0);
+    ctx.fillText(texto, 0, 0);
+
+    ctx.restore();
 }
 
 /**
@@ -88,8 +108,11 @@ export function desenharToupeira(indice, imagens) {
         toupeira.estado === ESTADO_TOUPEIRA.ERRO;
 
     if (estaBatendo && toupeira.frame < ULTIMO_FRAME_ANIMACAO) {
+        ctx.save();
         ctx.fillStyle = "#00000088";
         ctx.fillRect(166 + indice * 240, gapTopo + 372, 128, 48);
+        ctx.restore();
+
         desenharPontuacaoFlutuante(indice, gapTopo);
     }
 }

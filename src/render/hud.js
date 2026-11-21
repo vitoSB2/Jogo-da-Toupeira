@@ -3,6 +3,8 @@ import { canvas, ctx } from "./canvas.js";
 
 /**
  * Desenha o cronômetro regressivo no canto superior direito durante a partida.
+ * Nos últimos 10 segundos aplica translate + rotate + scale no centro da caixa
+ * (isolados com save/restore) como alerta visual de fim de tempo.
  */
 export function desenharTempo() {
     const segundosTotais = Math.ceil(estadoJogo.tempoRestante / 1000);
@@ -13,17 +15,35 @@ export function desenharTempo() {
 
     const larguraCaixa = 190;
     const alturaCaixa = 64;
-    const xCaixa = canvas.width - larguraCaixa - 20;
-    const yCaixa = 20;
+    const centroX = canvas.width - larguraCaixa / 2 - 20;
+    const centroY = 20 + alturaCaixa / 2;
+    const emAlerta = segundosTotais <= 10 && estadoJogo.tempoRestante > 0;
 
+    ctx.save();
+    ctx.translate(centroX, centroY);
+
+    if (emAlerta) {
+        const anguloAlerta = Math.sin(performance.now() / 70) * 0.05;
+        ctx.rotate(anguloAlerta);
+        ctx.scale(1.05, 1.05);
+    }
+
+    // Caixa de fundo centralizada na nova origem (0, 0)
     ctx.fillStyle = "#00000088";
-    ctx.fillRect(xCaixa, yCaixa, larguraCaixa, alturaCaixa);
+    ctx.fillRect(-larguraCaixa / 2, -alturaCaixa / 2, larguraCaixa, alturaCaixa);
 
-    ctx.font = "40px monocraft";
-    ctx.fillStyle = segundosTotais <= 10 ? "#ff5555" : "white";
+    // Texto centralizado com textAlign, textBaseline, strokeText e fillText
+    ctx.font = "40px Monocraft";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#000000";
+    ctx.fillStyle = emAlerta ? "#ff5555" : "white";
 
-    const metrica = ctx.measureText(textoTempo);
-    ctx.fillText(textoTempo, xCaixa + (larguraCaixa - metrica.width) / 2, yCaixa + 46);
+    ctx.strokeText(textoTempo, 0, 2);
+    ctx.fillText(textoTempo, 0, 2);
+
+    ctx.restore();
 }
 
 /**
@@ -32,17 +52,26 @@ export function desenharTempo() {
 export function desenharPontuacao() {
     const textoPontuacao = "Pontos: " + estadoJogo.pontuacaoTotal;
 
-    ctx.font = "40px monocraft";
-    const metrica = ctx.measureText(textoPontuacao);
+    ctx.save();
 
+    ctx.font = "40px Monocraft";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const metrica = ctx.measureText(textoPontuacao);
     const larguraCaixa = Math.max(260, metrica.width + 48);
     const alturaCaixa = 64;
-    const xCaixa = (canvas.width - larguraCaixa) / 2;
-    const yCaixa = canvas.height - alturaCaixa - 20;
+    const centroX = canvas.width / 2;
+    const centroY = canvas.height - alturaCaixa / 2 - 20;
 
     ctx.fillStyle = "#00000088";
-    ctx.fillRect(xCaixa, yCaixa, larguraCaixa, alturaCaixa);
+    ctx.fillRect(centroX - larguraCaixa / 2, centroY - alturaCaixa / 2, larguraCaixa, alturaCaixa);
 
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#000000";
     ctx.fillStyle = "white";
-    ctx.fillText(textoPontuacao, xCaixa + (larguraCaixa - metrica.width) / 2, yCaixa + 46);
+    ctx.strokeText(textoPontuacao, centroX, centroY + 2);
+    ctx.fillText(textoPontuacao, centroX, centroY + 2);
+
+    ctx.restore();
 }
