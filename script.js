@@ -20,10 +20,17 @@ const intervaloSubidaInicial = 1500;
 const intervaloSubidaMinimo = 350;
 let proximaSubida = 0;
 
+const tempoLimiteToupeira = 2000;
+const pontuacaoMaxima = 100;
+const pontuacaoMinima = 10;
+
 let estadosToupeiras = [0, 0, 0, 0];
 let subindoToupeiras = [0, 0, 0, 0];
+let descendoToupeiras = [0, 0, 0, 0];
 //1-batendo na toupeira 2-batendo no buraco
 let batendoToupeiras = [0, 0, 0, 0];
+let tempoSubidaToupeiras = [0, 0, 0, 0];
+let pontosUltimaBatida = [0, 0, 0, 0];
 
 //CARREGANDO IMAGENS
 function carregarImagem(src) {
@@ -62,13 +69,33 @@ function pintarFundo() {
         for(let i=0; i<4; i++)
                 pintarToupeira(i);
 
-        //PINTANDO O MENU, RESULTADO OU TEMPO DA PARTIDA
+        //PINTANDO O MENU, RESULTADO OU HUD DA PARTIDA
         if(menu)
                 pintarMenu();
         else if(telaResultado)
                 pintarResultado();
-        else
+        else{
                 pintarTempo();
+                pintarPontuacao();
+        }
+}
+
+//FUNÇÃO PARA PINTAR A PONTUAÇÃO TOTAL DURANTE A PARTIDA
+function pintarPontuacao(){
+        const textoPontuacao = 'Pontos: ' + valorResultado;
+
+        ctx.font = '40px monocraft';
+        const metrica = ctx.measureText(textoPontuacao);
+        const larguraCaixa = Math.max(260, metrica.width + 48);
+        const alturaCaixa = 64;
+        const xCaixa = (canvas.width - larguraCaixa) / 2;
+        const yCaixa = canvas.height - alturaCaixa - 20;
+
+        ctx.fillStyle = '#00000088';
+        ctx.fillRect(xCaixa, yCaixa, larguraCaixa, alturaCaixa);
+
+        ctx.fillStyle = 'white';
+        ctx.fillText(textoPontuacao, xCaixa + (larguraCaixa - metrica.width) / 2, yCaixa + 46);
 }
 
 //FUNÇÃO PARA PINTAR O CRONÔMETRO NA TELA
@@ -111,6 +138,11 @@ function pintarToupeira(nToupeira){
         if(subindoToupeiras[nToupeira]==1 && estadosToupeiras[nToupeira]<6)
                 estadosToupeiras[nToupeira]++;
 
+        if(descendoToupeiras[nToupeira]==1 && estadosToupeiras[nToupeira]>0)
+                estadosToupeiras[nToupeira]--;
+        else if(descendoToupeiras[nToupeira]==1 && estadosToupeiras[nToupeira]==0)
+                descendoToupeiras[nToupeira]=0;
+
         if(batendoToupeiras[nToupeira]>0 && estadosToupeiras[nToupeira]<6){
                 estadosToupeiras[nToupeira]++;
                 ctx.fillStyle = '#00000088';
@@ -143,38 +175,57 @@ function pintarResultado(){
 function subirToupeira(nToupeira){
         estadosToupeiras[nToupeira]=0;
         subindoToupeiras[nToupeira]=1;
+        descendoToupeiras[nToupeira]=0;
+        tempoSubidaToupeiras[nToupeira]=performance.now();
 }
 
 //FUNÇÃO PARA COMEÇAR A BATER NAS TOUPEIRAS
 function baterToupeira(nToupeira){
         estadosToupeiras[nToupeira]=0;
+        descendoToupeiras[nToupeira]=0;
 
         if(subindoToupeiras[nToupeira] == 1){
+                const tempoReflexo = performance.now() - tempoSubidaToupeiras[nToupeira];
+                const fatorRapidez = Math.max(0, 1 - tempoReflexo / tempoLimiteToupeira);
+                const pontosGanhos = Math.round(pontuacaoMinima + (pontuacaoMaxima - pontuacaoMinima) * fatorRapidez);
+
+                valorResultado += pontosGanhos;
+                pontosUltimaBatida[nToupeira] = pontosGanhos;
+
                 batendoToupeiras[nToupeira]=1;
                 subindoToupeiras[nToupeira]=0;
-        }else
+        }else{
+                pontosUltimaBatida[nToupeira] = 0;
                 batendoToupeiras[nToupeira]=2;
+        }
 }
 
 // FUNÇÃO PARA MOSTRAR A PONTUAÇÃO DE BATER NA TOUPEIRA
 function mostrarPontuação(nToupeira, gapTopo){
-        let pontuacao=0;
+        const pontuacao = pontosUltimaBatida[nToupeira];
+        const texto = "+" + pontuacao;
 
         ctx.font = '60px monocraft';
-        ctx.fillStyle = 'white';
-        ctx.fillText("+"+pontuacao, 360+(nToupeira*240), gapTopo+100);
+        ctx.fillStyle = pontuacao > 0 ? '#00ff00' : 'white';
+        const metrica = ctx.measureText(texto);
+        const xTexto = Math.min(360 + (nToupeira * 240), canvas.width - metrica.width - 20);
+        ctx.fillText(texto, xTexto, gapTopo + 100);
 }
 
 //FUNÇÃO PARA INICIAR UMA NOVA PARTIDA
 function iniciarPartida(){
         menu = 0;
         telaResultado = 0;
+        valorResultado = 0;
         inicioPartida = performance.now();
         tempoRestante = duracaoPartida;
         proximaSubida = inicioPartida + 600;
         estadosToupeiras = [0, 0, 0, 0];
         subindoToupeiras = [0, 0, 0, 0];
+        descendoToupeiras = [0, 0, 0, 0];
         batendoToupeiras = [0, 0, 0, 0];
+        tempoSubidaToupeiras = [0, 0, 0, 0];
+        pontosUltimaBatida = [0, 0, 0, 0];
 }
 
 //FUNÇÃO PARA ATUALIZAR O TEMPO DA PARTIDA
@@ -189,7 +240,24 @@ function atualizarTempo(){
                 telaResultado = 1;
                 estadosToupeiras = [0, 0, 0, 0];
                 subindoToupeiras = [0, 0, 0, 0];
+                descendoToupeiras = [0, 0, 0, 0];
                 batendoToupeiras = [0, 0, 0, 0];
+                tempoSubidaToupeiras = [0, 0, 0, 0];
+                pontosUltimaBatida = [0, 0, 0, 0];
+        }
+}
+
+//FUNÇÃO PARA FAZER A TOUPEIRA DESCER SE O TEMPO LIMITE DE ACERTO EXPIRAR
+function atualizarDescidas(){
+        if (menu || telaResultado)
+                return;
+
+        const agora = performance.now();
+        for (let i = 0; i < 4; i++) {
+                if (subindoToupeiras[i] === 1 && agora - tempoSubidaToupeiras[i] >= tempoLimiteToupeira) {
+                        subindoToupeiras[i] = 0;
+                        descendoToupeiras[i] = 1;
+                }
         }
 }
 
@@ -204,7 +272,7 @@ function atualizarSubidas(){
 
         const disponiveis = [];
         for (let i = 0; i < 4; i++) {
-                if (subindoToupeiras[i] === 0 && batendoToupeiras[i] === 0)
+                if (subindoToupeiras[i] === 0 && descendoToupeiras[i] === 0 && batendoToupeiras[i] === 0)
                         disponiveis.push(i);
         }
 
@@ -231,6 +299,7 @@ function renderLoop(timestamp){
         ultimoFrame = timestamp;
 
         atualizarTempo();
+        atualizarDescidas();
         atualizarSubidas();
         pintarFundo();
 }
@@ -240,6 +309,9 @@ requestAnimationFrame(renderLoop);
 
 //EVENT LISTENER PARA LER AS ENTRADAS DO TECLADO
 document.addEventListener("keydown", function (event) {
+        if (event.repeat)
+                return;
+
         if (event.code === "Enter"){
                 if (menu)
                         iniciarPartida();
@@ -249,16 +321,15 @@ document.addEventListener("keydown", function (event) {
                 }
         }
 
-        if (event.code === "KeyA" && !menu && !telaResultado && batendoToupeiras[1]==0 
-                && batendoToupeiras[2]==0 && batendoToupeiras[3]==0)
+        const nenhumaBatendo = batendoToupeiras[0]==0 && batendoToupeiras[1]==0 
+                && batendoToupeiras[2]==0 && batendoToupeiras[3]==0;
+
+        if (event.code === "KeyA" && !menu && !telaResultado && nenhumaBatendo)
                 baterToupeira(0);
-        if (event.code === "KeyS" && !menu && !telaResultado && batendoToupeiras[0]==0 
-                && batendoToupeiras[2]==0 && batendoToupeiras[3]==0)
+        if (event.code === "KeyS" && !menu && !telaResultado && nenhumaBatendo)
                 baterToupeira(1);
-        if (event.code === "KeyK" && !menu && !telaResultado && batendoToupeiras[0]==0 
-                && batendoToupeiras[1]==0 && batendoToupeiras[3]==0)
+        if (event.code === "KeyK" && !menu && !telaResultado && nenhumaBatendo)
                 baterToupeira(2);
-        if (event.code === "KeyL" && !menu && !telaResultado && batendoToupeiras[0]==0 
-                && batendoToupeiras[1]==0 && batendoToupeiras[2]==0)
+        if (event.code === "KeyL" && !menu && !telaResultado && nenhumaBatendo)
                 baterToupeira(3);
 });
