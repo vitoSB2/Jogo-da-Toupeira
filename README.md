@@ -1,4 +1,6 @@
-# Jogo da Toupeira
+# Toupeira Mania
+
+![Imagens do Jogo](assets/screenshots.png)
 
 Projeto Final da disciplina de **Computação Gráfica (Canvas 2D)** — UESB.
 
