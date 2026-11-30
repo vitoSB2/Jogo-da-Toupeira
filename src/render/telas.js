@@ -12,7 +12,7 @@ function desenharMenu(imagens) {
     ctx.save();
 
     // Camada escura semitransparente sobre o cenário
-    ctx.fillStyle = "#00000088";
+    ctx.fillStyle = "#000000aa";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Letreiro com pulsação suave centrada usando translate e scale
@@ -20,7 +20,7 @@ function desenharMenu(imagens) {
     const alturaLetreiro = 240;
     const centroX = canvas.width / 2;
     const centroY = 140 + alturaLetreiro / 2;
-    const escala = 1 + Math.sin(performance.now() / 400) * 0.035;
+    const escala = 1 + Math.sin(performance.now() / 500) * 0.04;
 
     ctx.save();
     ctx.translate(centroX, centroY);
@@ -63,12 +63,16 @@ function desenharResultado() {
     ctx.strokeStyle = "#000000";
 
     // Pontuação final
+    ctx.save();
+    const escala = 1 + Math.sin(performance.now() / 300) * 0.01;
+    ctx.scale(escala, escala);
     const textoPontos = "Você terminou com " + estadoJogo.pontuacaoTotal + " Pontos";
     ctx.font = "50px Monocraft";
     ctx.lineWidth = 8;
     ctx.fillStyle = "#00ff00";
-    ctx.strokeText(textoPontos, canvas.width / 2, 300);
-    ctx.fillText(textoPontos, canvas.width / 2, 300);
+    ctx.strokeText(textoPontos, canvas.width / 2, 280);
+    ctx.fillText(textoPontos, canvas.width / 2, 280);
+    ctx.restore();
 
     // Instrução para voltar ao menu
     const textoContinuar = "Pressione Enter para Continuar";

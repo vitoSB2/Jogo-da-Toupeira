@@ -13,18 +13,6 @@ Projeto Final da disciplina de **Computação Gráfica (Canvas 2D)** — UESB.
 
 Durante uma partida de **1 minuto**, toupeiras surgem aleatoriamente em 4 buracos com frequência cada vez maior conforme o tempo avança. O jogador deve acertá-las antes que o tempo limite de exposição expire e elas retornem ao buraco. A pontuação de cada acerto é calculada proporcionalmente ao **tempo de reflexo** (de 10 a 100 pontos: quanto mais rápido o acerto, maior a pontuação).
 
-## Instruções de uso
-
-### Como executar
-
-Por utilizar módulos ES (`<script type="module">`), abra o projeto usando um servidor local apontando para a pasta raiz (por exemplo, a extensão **Live Server** do VS Code ou via terminal):
-
-```bash
-python -m http.server 8000
-```
-
-Depois acesse `http://localhost:8000` no navegador.
-
 ### Controles
 
 | Tecla | Ação |
